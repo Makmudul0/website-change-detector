@@ -9,10 +9,10 @@ import argparse
 import difflib
 import hashlib
 import json
-import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 
 
@@ -24,15 +24,32 @@ def fetch(url):
     return raw.decode(charset, errors="replace")
 
 
+class TextGrabber(HTMLParser):
+    # collect visible text only, script and style content is noise
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.skip = 0
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self.skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self.skip:
+            self.skip -= 1
+
+    def handle_data(self, data):
+        if not self.skip:
+            text = " ".join(data.split())
+            if text:
+                self.parts.append(text)
+
+
 def page_text(html):
-    # drop tags and keep the visible words, one chunk per line
-    text = re.sub(r"<[^>]+>", "\n", html)
-    lines = []
-    for line in text.splitlines():
-        line = " ".join(line.split())
-        if line:
-            lines.append(line)
-    return lines
+    grabber = TextGrabber()
+    grabber.feed(html)
+    return grabber.parts
 
 
 def load_state(path):
