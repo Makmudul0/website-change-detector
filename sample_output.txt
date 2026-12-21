@@ -1,0 +1,24 @@
+First run saves a snapshot for each page:
+
+$ python3 check_changes.py --url https://example.com --url https://www.python.org
+first check, snapshot saved: https://example.com (2 lines)
+first check, snapshot saved: https://www.python.org (518 lines)
+
+Running it again with nothing changed:
+
+$ python3 check_changes.py --url https://example.com --url https://www.python.org
+no change: https://example.com
+no change: https://www.python.org
+
+When a page does change, --show-diff prints the lines:
+
+$ python3 check_changes.py --url http://127.0.0.1:8765/ --show-diff
+changed: http://127.0.0.1:8765/
+---
++++
+@@ -1,3 +1,4 @@
+ Shop
+ Price list
+-Rice 60 taka
++Rice 65 taka
++Oil 180 taka
